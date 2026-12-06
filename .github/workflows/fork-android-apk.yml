@@ -18,6 +18,12 @@ jobs:
       FLUTTER_VERSION: 3.47.7
       FLUTTER_SHA256: af7455f540df951184c7953fbe3cf884766e7541dacf8571f9f582db03dd6230
     steps:
+      - name: Make space on the hosted runner
+        run: |
+          df -h "$GITHUB_WORKSPACE"
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost "$ANDROID_HOME/system-images"
+          sudo find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d ! -name 28.2.13676358 -exec rm -rf {} +
+          df -h "$GITHUB_WORKSPACE"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -69,7 +75,14 @@ jobs:
           path: runtime/out/arm64-v8a
           key: ${{ steps.runtime.outputs.cache-primary-key }}
       - name: Build the side-by-side test APK
-        run: bash tooling/build-apk.sh --side --no-companion --build-name 1.7.0 -f arm64 --keep-daemon
+        run: |
+          df -h "$GITHUB_WORKSPACE"
+          free -h
+          sed -i 's/-Xmx2560m/-Xmx4096m/' app/android/gradle.properties
+          bash tooling/build-apk.sh --side --no-companion --build-name 1.7.0 -f arm64 --keep-daemon -- --verbose
+      - name: Report space after packaging
+        if: always()
+        run: df -h "$GITHUB_WORKSPACE"
       - name: Verify the APK and write its checksum
         run: |
           mkdir -p dist
