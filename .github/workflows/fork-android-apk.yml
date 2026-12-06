@@ -44,6 +44,8 @@ jobs:
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           ndk=$(jq -r .ndkVersion runtime/tawcroot/source.json)
           "$sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "ndk;$ndk" "cmake;3.22.1"
+          grep -F "Pkg.Revision = $ndk" "$ANDROID_HOME/ndk/$ndk/source.properties"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
       - name: Verify Remote requires a configured server
         working-directory: app
         run: |
@@ -51,8 +53,21 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter gen-l10n
           flutter test test/remote/self_hosted_only_test.dart test/remote/relay_server_selection_test.dart test/remote/relay_password_relogin_test.dart
+      - name: Restore the built ARM64 runtime
+        id: runtime
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/out/arm64-v8a
+          key: arm64-runtime-v1.7.0-${{ hashFiles('runtime/build-runtime.sh', 'runtime/locks/**') }}
       - name: Build the ARM64 runtime
+        if: steps.runtime.outputs.cache-hit != 'true'
         run: bash runtime/build-runtime.sh arm64-v8a
+      - name: Save the built ARM64 runtime
+        if: steps.runtime.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/out/arm64-v8a
+          key: ${{ steps.runtime.outputs.cache-primary-key }}
       - name: Build the side-by-side test APK
         run: bash tooling/build-apk.sh --side --no-companion --build-name 1.7.0 -f arm64 --keep-daemon
       - name: Verify the APK and write its checksum
