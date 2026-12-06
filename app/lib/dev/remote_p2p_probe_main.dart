@@ -44,7 +44,7 @@ Future<void> _probe() async {
       .cast<String, Object?>();
   final account = RemoteAccount(
     secrets: _Secrets(),
-    serverUrl: config['server'],
+    serverUrl: config['server'] ?? (throw const FormatException('Missing Remote server address')),
     deviceName: 'DSH Go P2P probe',
     peerConnector: config['direct'] == false ? null : flutterPeerConnector,
     onDirectFallback: (reason) => _log('automatic fallback: $reason'),

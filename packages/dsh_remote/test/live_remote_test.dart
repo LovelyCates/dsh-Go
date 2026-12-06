@@ -35,7 +35,7 @@ void main() {
     if (skip != false) return;
     account = RemoteAccount(
       secrets: MemorySecretStore(),
-      serverUrl: server,
+      serverUrl: server!,
       deviceName: 'dsh_remote live test',
       platform: 'dsh-app-test',
     );

@@ -426,14 +426,14 @@ class RelayServerController extends Notifier<String?> {
     } catch (_) {}
   }
 
-  Future<void> _set(String? origin) async {
+  Future<void> _set(String origin) async {
     _touched = true;
     if (origin == state) return;
     unawaited(ref.read(activeHostProvider.notifier).forget((h) => h.kind == HostKind.relay));
     state = origin;
     try {
       final prefs = await SharedPreferences.getInstance();
-      origin == null ? await prefs.remove(prefsKey) : await prefs.setString(prefsKey, origin);
+      await prefs.setString(prefsKey, origin);
     } catch (_) {}
   }
 

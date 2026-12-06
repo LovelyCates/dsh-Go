@@ -126,11 +126,11 @@ Future<void> _submit(WidgetTester tester) async {
 }
 
 void main() {
-  for (final server in [_server, null]) {
+  for (final server in [_server]) {
     testWidgets('password relogin at $server opens email and retries after success', (tester) async {
       final f = await _openFailedHost(tester, server: server);
       final backend = f.backend;
-      await _openPasswordSheet(tester, server: server ?? defaultRelayServer);
+      await _openPasswordSheet(tester, server: server);
       expect(backend.loginProviderIds, isEmpty);
       expect(f.opened, isEmpty);
       await _submit(tester);

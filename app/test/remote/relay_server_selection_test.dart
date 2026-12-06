@@ -61,7 +61,8 @@ Future<_Fixture> _open(WidgetTester tester, {bool noProviders = false, Completer
       overrides: [
         secretStoreProvider.overrideWithValue(MemorySecretStore()),
         relayBackendProvider.overrideWith((ref) {
-          final origin = ref.watch(relayServerProvider) ?? defaultRelayServer;
+          final origin = ref.watch(relayServerProvider);
+          if (origin == null) return const UnavailableRelayBackend();
           final backend = _Backend(origin, passwordGate);
           if (origin == _server) {
             backend.providers = noProviders ? [] : const [RelayAuthProvider(id: 'sso', displayName: 'Company SSO')];
@@ -123,8 +124,8 @@ void main() {
       expect(find.text('服务器地址无效'), findsOneWidget);
       expect(f.container.read(relayServerProvider), isNull);
       expect((await SharedPreferences.getInstance()).containsKey(RelayServerController.prefsKey), isFalse);
-      expect(f.backends.keys, [defaultRelayServer]);
-      expect(f.backends.values.single.passwordLogins, isEmpty);
+      expect(f.backends.keys, isEmpty);
+      expect(f.backends.values.expand((backend) => backend.passwordLogins), isEmpty);
     });
   }
 
@@ -135,7 +136,7 @@ void main() {
     await _frames(tester);
     expect(find.text('填写服务器地址、邮箱和密码'), findsOneWidget);
     expect(f.container.read(relayServerProvider), isNull);
-    expect(f.backends.values.single.passwordLogins, isEmpty);
+    expect(f.backends.values.expand((backend) => backend.passwordLogins), isEmpty);
   });
 
   testWidgets('pending password sign-in disables server selection', (tester) async {

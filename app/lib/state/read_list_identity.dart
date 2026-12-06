@@ -232,8 +232,9 @@ final readListIdentityProvider = Provider<ReadListIdentity?>((ref) {
           host.fingerprint!.trim().isEmpty) {
         return null;
       }
-      final server = ref.watch(relayServerProvider) ?? defaultRelayServer;
-      if (server.length > 4096 ||
+      final server = ref.watch(relayServerProvider);
+      if (server == null ||
+          server.length > 4096 ||
           state.user!.id.length > 256 ||
           host.id.length > 256 ||
           host.fingerprint!.length > 512 ||
