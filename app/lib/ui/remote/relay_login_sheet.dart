@@ -75,7 +75,6 @@ class _SelfHostedLoginSheetState extends ConsumerState<SelfHostedLoginSheet> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
-    final custom = ref.watch(relayServerProvider);
     final insets = MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
       padding: EdgeInsets.only(bottom: insets),
@@ -140,17 +139,6 @@ class _SelfHostedLoginSheetState extends ConsumerState<SelfHostedLoginSheet> {
                       onPressed: _busy ? null : () => _login(withPassword: false),
                       child: Text(l10n.remoteUseServer),
                     ),
-                    if (custom != null)
-                      TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () async {
-                                final navigator = Navigator.of(context);
-                                await ref.read(relayServerProvider.notifier).useDefault();
-                                navigator.pop();
-                              },
-                        child: Text(l10n.remoteRestoreServer),
-                      ),
                   ],
                 ),
               ),

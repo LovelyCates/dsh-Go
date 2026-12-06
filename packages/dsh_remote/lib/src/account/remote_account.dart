@@ -345,7 +345,7 @@ class _Pin {
 /// One account on one ds-harness-remote Server.
 ///
 /// ```dart
-/// final account = RemoteAccount(secrets: MySecureStore());
+/// final account = RemoteAccount(secrets: MySecureStore(), serverUrl: 'https://relay.example.com');
 /// if (await account.currentUser() == null) {
 ///   final login = await account.startLogin();          // or loginWithPassword
 ///   await launchUrl(login.loginUrl, mode: LaunchMode.externalApplication);
@@ -367,7 +367,7 @@ class _Pin {
 class RemoteAccount {
   RemoteAccount({
     required SecretStore secrets,
-    Object? serverUrl,
+    required Object serverUrl,
     this.deviceName = 'DSH App',
     this.platform = 'dsh-app-android',
     this.clientVersion = '0.1.0',
@@ -382,7 +382,7 @@ class RemoteAccount {
     this.compactHistory = false,
     this.directTimeout = const Duration(seconds: 8),
     this.iceServersTimeout = const Duration(seconds: 10),
-  }) : serverUrl = normalizeServerUrl(serverUrl ?? defaultRemoteServer),
+  }) : serverUrl = normalizeServerUrl(serverUrl),
        _secrets = secrets,
        _socketConnector = socketConnector {
     api = RemoteServerApi(this.serverUrl, httpClient: httpClient);

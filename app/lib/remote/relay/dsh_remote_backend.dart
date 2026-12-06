@@ -35,7 +35,7 @@ class DshRemoteRelayBackend implements RelayBackend, RelayNetworkBackend, RelayP
            account ??
            remote.RemoteAccount(
              secrets: _Secrets(secrets),
-             serverUrl: serverUrl,
+             serverUrl: serverUrl ?? (throw ArgumentError.notNull('serverUrl')),
              deviceName: switch (Platform.operatingSystem) {
                'ohos' => 'DSH App (HarmonyOS)',
                'ios' => 'DSH App (iOS)',
@@ -87,9 +87,8 @@ class DshRemoteRelayBackend implements RelayBackend, RelayNetworkBackend, RelayP
   /// pins only a key whose fingerprint is exactly the one they saw.
   final Map<String, String> _approved = {};
 
-  /// The server's origin (`https://dsh.r2049.cn`), or a [HostLinkError] for
-  /// something that isn't one (self-hosted servers: HTTPS, or HTTP on a
-  /// private address).
+  /// The server's origin, or a [HostLinkError] for an invalid address.
+  /// A private address may use HTTP.
   static String normalizeServer(String input) {
     try {
       return remote.normalizeServerUrl(input).origin;

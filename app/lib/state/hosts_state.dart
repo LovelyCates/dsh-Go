@@ -407,8 +407,7 @@ final activeHostProvider = NotifierProvider<ActiveHostController, HostRef>(Activ
 
 // ── DSH Remote (relay) account ───────────────────────────────────────────────
 
-/// The DSH Remote server: null for the hosted dsh.r2049.cn, else a
-/// self-hosted origin with its own sign-in methods.
+/// The configured DSH Remote origin, or null before setup.
 class RelayServerController extends Notifier<String?> {
   static const prefsKey = 'remote_relay_server';
   bool _touched = false;
@@ -438,9 +437,6 @@ class RelayServerController extends Notifier<String?> {
     } catch (_) {}
   }
 
-  /// Back to dsh.r2049.cn (each server keeps its own sign-in).
-  Future<void> useDefault() => ref.read(_relayServerActionsProvider).useDefault();
-
   /// Switches to [server] after the person selects it or agrees to a pairing code;
   /// each Server keeps its own sign-in. Throws [HostLinkError] when invalid.
   Future<void> useServer(String server) => ref.read(_relayServerActionsProvider).useServer(server);
@@ -465,15 +461,8 @@ class _RelayServerActions {
   bool _owns(int operation, String? selection) =>
       ref.mounted && operation == _operation && ref.read(relayServerProvider) == selection;
 
-  Future<void> useDefault() async {
-    final operation = ++_operation;
-    await ref.read(relayServerProvider.notifier)._set(null);
-    if (_owns(operation, null)) ref.invalidate(relayAccountProvider);
-  }
-
   Future<void> useServer(String server) async {
-    final origin = DshRemoteRelayBackend.normalizeServer(server);
-    final selection = origin == defaultRelayServer ? null : origin;
+    final selection = DshRemoteRelayBackend.normalizeServer(server);
     final operation = ++_operation;
     await ref.read(relayServerProvider.notifier)._set(selection);
     if (_owns(operation, selection)) ref.invalidate(relayAccountProvider);
@@ -481,8 +470,7 @@ class _RelayServerActions {
 
   Future<void> loginWithPassword({required String server, required String email, required String password}) async {
     ref.read(readListCredentialEpochProvider.notifier).advance();
-    final origin = DshRemoteRelayBackend.normalizeServer(server);
-    final selection = origin == defaultRelayServer ? null : origin;
+    final selection = DshRemoteRelayBackend.normalizeServer(server);
     final operation = ++_operation;
     await ref.read(relayServerProvider.notifier)._set(selection);
     // Persistence may yield to another server action, including A -> B -> A.
@@ -500,17 +488,18 @@ class _RelayServerActions {
   }
 }
 
-const defaultRelayServer = 'https://dsh.r2049.cn';
-
 final relayServerProvider = NotifierProvider<RelayServerController, String?>(RelayServerController.new);
 
 /// The relay client (`packages/dsh_remote`) for the chosen server. Tests
 /// override with a fake; [UnavailableRelayBackend] turns the native relay off.
 final relayBackendProvider = Provider<RelayBackend>((ref) {
+  final serverUrl = ref.watch(relayServerProvider);
+  if (serverUrl == null) return const UnavailableRelayBackend();
+
   final history = ref.read(remoteCompactHistoryProvider.notifier);
   final backend = DshRemoteRelayBackend(
     secrets: ref.watch(secretStoreProvider),
-    serverUrl: ref.watch(relayServerProvider),
+    serverUrl: serverUrl,
     clientVersion: AppInfo.version.split('+').first,
     // flutter_webrtc has no HarmonyOS implementation: straight to the relay,
     // not two handshakes that fail on the way there.
