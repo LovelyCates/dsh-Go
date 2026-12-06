@@ -126,20 +126,18 @@ Future<void> _submit(WidgetTester tester) async {
 }
 
 void main() {
-  for (final server in [_server]) {
-    testWidgets('password relogin at $server opens email and retries after success', (tester) async {
-      final f = await _openFailedHost(tester, server: server);
-      final backend = f.backend;
-      await _openPasswordSheet(tester, server: server);
-      expect(backend.loginProviderIds, isEmpty);
-      expect(f.opened, isEmpty);
-      await _submit(tester);
-      expect(backend.passwordLogins, [('new@example.com', 'test-password')]);
-      expect(find.byType(SelfHostedLoginSheet), findsNothing);
-      expect(f.retries, [_host]);
-      expect(f.container.read(relayAccountProvider).value?.user?.id, 'new-user');
-    });
-  }
+  testWidgets('password relogin opens email and retries after success', (tester) async {
+    final f = await _openFailedHost(tester);
+    final backend = f.backend;
+    await _openPasswordSheet(tester);
+    expect(backend.loginProviderIds, isEmpty);
+    expect(f.opened, isEmpty);
+    await _submit(tester);
+    expect(backend.passwordLogins, [('new@example.com', 'test-password')]);
+    expect(find.byType(SelfHostedLoginSheet), findsNothing);
+    expect(f.retries, [_host]);
+    expect(f.container.read(relayAccountProvider).value?.user?.id, 'new-user');
+  });
 
   testWidgets('closing the password sheet does not retry the signed-in account', (tester) async {
     final f = await _openFailedHost(tester);

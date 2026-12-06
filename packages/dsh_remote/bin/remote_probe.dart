@@ -67,7 +67,12 @@ Future<void> main(List<String> args) async {
     );
     return;
   }
-  final server = _option(args, '--server') ?? defaultRemoteServer.toString();
+  final server = _option(args, '--server');
+  if (server == null) {
+    stderr.writeln('Provide your Remote server address with --server.');
+    exitCode = 64;
+    return;
+  }
   final statePath = _option(args, '--state');
   final email = _option(args, '--email');
   final hostSelector = _option(args, '--host');

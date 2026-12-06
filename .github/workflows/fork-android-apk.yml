@@ -41,8 +41,10 @@ jobs:
       - name: Verify Remote requires a configured server
         working-directory: app
         run: |
+          python3 tool/l10n_merge.py --no-gen
           flutter pub get --enforce-lockfile
-          flutter test test/remote/self_hosted_only_test.dart
+          flutter gen-l10n
+          flutter test test/remote/self_hosted_only_test.dart test/remote/relay_server_selection_test.dart test/remote/relay_password_relogin_test.dart
       - name: Build the ARM64 runtime
         run: bash runtime/build-runtime.sh arm64-v8a
       - name: Build the side-by-side test APK
